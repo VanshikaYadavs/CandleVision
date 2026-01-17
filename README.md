@@ -151,6 +151,31 @@ For production, use PostgreSQL:
 DATABASE_URL=postgresql://user:password@localhost/candlevision
 ```
 
+## 🔄 Migration to Supabase
+
+The backend has been updated to use Supabase for database management and API integration. This change simplifies the architecture and improves scalability.
+
+### Changes:
+- **Database**: Migrated from SQLite to Supabase's inbuilt database.
+- **Services**: Refactored to use Supabase APIs for data acquisition and storage.
+- **Configuration**: Added Supabase credentials (`SUPABASE_URL` and `SUPABASE_KEY`) to the environment variables.
+
+### Setup Instructions:
+1. **Supabase Configuration**:
+   - Create a Supabase project.
+   - Add the required tables and schemas.
+2. **Environment Variables**:
+   - Set `SUPABASE_URL` and `SUPABASE_KEY` in the `.env` file.
+3. **Install Dependencies**:
+   - Run `pip install -r requirements.txt` to install the Supabase Python client.
+4. **Run the Application**:
+   - Start the backend server using `uvicorn main:app --reload`.
+
+### Benefits:
+- Simplified database management.
+- Scalable and secure backend.
+- Reduced reliance on multiple external APIs.
+
 ## 🧪 Testing
 
 ### Backend Tests

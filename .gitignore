@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.env
+
+# Virtual environments
+venv/
+.env*/
+
+# Node
+node_modules/
+
+# Build outputs
+build/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Project-specific env files
+/backend/.env
+/frontend/.env

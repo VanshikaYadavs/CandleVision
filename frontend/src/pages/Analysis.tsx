@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Grid,
@@ -17,6 +17,9 @@ import {
 } from '@mui/material';
 import { Analytics, TrendingUp, Warning } from '@mui/icons-material';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { marketDataAPI, analysisAPI } from '../services/api';
+import { connectWebSocket, disconnectWebSocket } from '../services/websocket';
+import { MarketDataPoint } from '../types';
 
 // Mock data for technical indicators
 const mockRSIData = [
@@ -43,14 +46,82 @@ const Analysis: React.FC = () => {
   const [symbol, setSymbol] = useState('AAPL');
   const [timeframe, setTimeframe] = useState('1d');
   const [indicators, setIndicators] = useState(['RSI', 'MACD', 'Bollinger Bands']);
+  const [marketData, setMarketData] = useState<MarketDataPoint[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleAnalyze = () => {
-    // Mock analysis trigger
-    console.log('Analyzing:', { symbol, timeframe, indicators });
+  const fetchMarketData = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await marketDataAPI.fetchMarketData({ symbol, timeframe });
+      setMarketData(response.data);
+    } catch (err) {
+      setError('Failed to fetch market data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMarketData();
+  }, [symbol, timeframe]);
+
+  useEffect(() => {
+    connectWebSocket();
+    return () => disconnectWebSocket();
+  }, []);
+
+  const handleAnalyze = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      // Call analyzePatterns API with required fields
+      const patternAnalysisResult = await analysisAPI.analyzePatterns({ 
+        symbol, 
+        timeframe, 
+        use_cnn: true, 
+        use_lstm: true, 
+        confidence_threshold: 0.8 
+      });
+      console.log('Pattern Analysis Result:', patternAnalysisResult);
+
+      // Call calculateIndicators API with required fields
+      const indicatorsResult = await analysisAPI.calculateIndicators({ 
+        symbol, 
+        timeframe, 
+        indicators: ['RSI', 'MACD'] 
+      });
+      console.log('Indicators Result:', indicatorsResult);
+
+      // Update state or display results as needed
+      setIndicators(Object.keys(indicatorsResult.other_indicators));
+    } catch (err) {
+      setError('Failed to analyze patterns or calculate indicators.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
+      {loading && <Typography>Loading market data...</Typography>}
+      {error && <Typography color="error">{error}</Typography>}
+      {!loading && !error && (
+        <Paper sx={{ p: 3, background: '#1a1d3a' }}>
+          <Typography variant="h6" gutterBottom>
+            Market Data for {symbol}
+          </Typography>
+          <ul>
+            {marketData.map((point) => (
+              <li key={point.datetime}>
+                {point.datetime}: Open {point.open}, High {point.high}, Low {point.low}, Close {point.close}, Volume {point.volume}
+              </li>
+            ))}
+          </ul>
+        </Paper>
+      )}
+
       {/* Header */}
       <Typography variant="h4" gutterBottom sx={{ color: '#00ff88', fontWeight: 'bold' }}>
         Technical Analysis

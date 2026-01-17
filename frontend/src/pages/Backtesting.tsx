@@ -21,8 +21,9 @@ import {
   TableRow,
   Chip,
 } from '@mui/material';
-import { PlayArrow, Stop, Assessment } from '@mui/icons-material';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { PlayArrow } from '@mui/icons-material';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { backtestAPI } from '../services/api';
 
 // Mock backtest results data
 const mockEquityCurve = [
@@ -51,18 +52,26 @@ const Backtesting: React.FC = () => {
   const [startDate, setStartDate] = useState('2025-01-01');
   const [endDate, setEndDate] = useState('2025-09-21');
   const [initialCapital, setInitialCapital] = useState('10000');
-  const [isRunning, setIsRunning] = useState(false);
 
-  const handleStartBacktest = () => {
-    setIsRunning(true);
-    // Mock backtest execution
-    setTimeout(() => {
-      setIsRunning(false);
-    }, 3000);
-  };
+  const handleStartBacktest = async () => {
+    try {
+      const backtestRequest = {
+        symbol,
+        start_date: startDate,
+        end_date: endDate,
+        initial_capital: parseFloat(initialCapital),
+        strategy_config: { strategy },
+        commission: 0.01,
+      };
 
-  const handleStopBacktest = () => {
-    setIsRunning(false);
+      const backtestResult = await backtestAPI.runBacktest(backtestRequest);
+      console.log('Backtest Result:', backtestResult);
+
+      // Update state with backtest results
+      // setMetrics(backtestResult.performance_metrics);
+    } catch (err) {
+      console.error('Failed to run backtest:', err);
+    }
   };
 
   return (
@@ -138,35 +147,20 @@ const Backtesting: React.FC = () => {
           </Grid>
           
           <Grid item xs={12} md={1}>
-            {!isRunning ? (
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={handleStartBacktest}
-                startIcon={<PlayArrow />}
-                sx={{ 
-                  background: 'linear-gradient(45deg, #00ff88 30%, #00cc6a 90%)',
-                  color: 'black',
-                  fontWeight: 'bold',
-                  height: '56px'
-                }}
-              >
-                Run
-              </Button>
-            ) : (
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={handleStopBacktest}
-                startIcon={<Stop />}
-                sx={{ 
-                  background: 'linear-gradient(45deg, #ff4081 30%, #e91e63 90%)',
-                  height: '56px'
-                }}
-              >
-                Stop
-              </Button>
-            )}
+            <Button
+              fullWidth
+              variant="contained"
+              onClick={handleStartBacktest}
+              startIcon={<PlayArrow />}
+              sx={{ 
+                background: 'linear-gradient(45deg, #00ff88 30%, #00cc6a 90%)',
+                color: 'black',
+                fontWeight: 'bold',
+                height: '56px'
+              }}
+            >
+              Run
+            </Button>
           </Grid>
         </Grid>
       </Paper>

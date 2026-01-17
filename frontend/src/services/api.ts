@@ -13,18 +13,13 @@ import {
   TechnicalIndicators,
   BacktestRequest,
   BacktestResponse,
-  SymbolInfo,
-  ApiError
+  SymbolInfo
 } from '../types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // Create axios instance with default config
 const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  timeout: 10000,
 });
 
 // Add auth token to requests if available
@@ -39,11 +34,33 @@ apiClient.interceptors.request.use((config) => {
 // Handle response errors
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('auth_token');
-      window.location.href = '/login';
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response) {
+      // Handle specific HTTP errors
+      const status = error.response.status;
+      if (status === 500) {
+        alert('Server error. Please try again later.');
+      } else if (status === 404) {
+        alert('Requested resource not found.');
+      } else if (status === 401) {
+        alert('Unauthorized. Please log in again.');
+      }
+    } else if (error.request) {
+      // Handle network errors
+      alert('Network error. Please check your connection.');
+    } else {
+      // Handle other errors
+      alert('An unexpected error occurred.');
     }
+
+    // Retry mechanism for transient errors
+    if (!originalRequest._retry && error.code === 'ECONNABORTED') {
+      originalRequest._retry = true;
+      return apiClient(originalRequest);
+    }
+
     return Promise.reject(error);
   }
 );
@@ -147,3 +164,5 @@ export const healthAPI = {
 };
 
 export default apiClient;
+
+/// <reference types="vite/client" />

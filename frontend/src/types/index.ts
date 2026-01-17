@@ -68,10 +68,12 @@ export interface AnalysisResult {
 }
 
 export interface PatternAnalysisRequest {
-  market_data_id: number;
+  market_data_id?: number;
   use_cnn: boolean;
   use_lstm: boolean;
   confidence_threshold: number;
+  symbol: string; // Added
+  timeframe: string; // Added
 }
 
 export interface TechnicalIndicators {
@@ -83,12 +85,14 @@ export interface TechnicalIndicators {
 }
 
 export interface IndicatorRequest {
-  market_data_id: number;
+  market_data_id?: number;
   indicators: string[];
   rsi_period?: number;
   macd_fast?: number;
   macd_slow?: number;
   macd_signal?: number;
+  symbol: string; // Added
+  timeframe: string; // Added
 }
 
 export interface BacktestMetrics {
@@ -99,6 +103,8 @@ export interface BacktestMetrics {
   sharpe_ratio: number;
   num_trades: number;
   avg_trade_duration: number;
+  equity_curve: { date: string; value: number }[]; // Added
+  trades: { id: number; symbol: string; type: string; entry: number; exit: number; pnl: number; date: string }[]; // Added
 }
 
 export interface BacktestRequest {

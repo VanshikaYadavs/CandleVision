@@ -1,7 +1,7 @@
 """
 Main FastAPI application for CandleVision
 """
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
@@ -23,6 +23,13 @@ from .services.data_acquisition import DataAcquisitionService
 from .services.ai_pattern_engine import PatternRecognitionEngine
 from .services.technical_indicators import TechnicalIndicators
 from .services.backtesting import BacktestingEngine
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.middleware import SlowAPIMiddleware
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
+from prometheus_fastapi_instrumentator import Instrumentator
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -57,6 +64,15 @@ security = HTTPBearer()
 # Configure logging
 logging.basicConfig(level=getattr(logging, settings.log_level))
 logger = logging.getLogger(__name__)
+
+limiter = Limiter(key_func=get_remote_address)
+app.add_middleware(SlowAPIMiddleware)
+
+
+@app.on_event("startup")
+async def startup():
+    FastAPICache.init(InMemoryBackend())
+    Instrumentator().instrument(app).expose(app)
 
 
 @app.get("/")
@@ -204,6 +220,14 @@ async def get_symbol_info(
     """Get information about a symbol"""
     info = data_service.get_symbol_info(symbol)
     return info
+
+
+@app.get("/api/market-data")
+@FastAPICache.cache(expire=60)
+async def get_market_data():
+    """Get cached market data"""
+    # This endpoint can be used to demonstrate caching
+    return {"message": "This is cached market data"}
 
 
 # Analysis endpoints
@@ -519,6 +543,15 @@ async def get_system_stats(db: Session = Depends(get_db)):
         "total_data_fetches": data_fetch_count,
         "timestamp": datetime.now().isoformat()
     }
+
+
+# Logging middleware
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    logger.info(f"Request: {request.method} {request.url}")
+    response = await call_next(request)
+    logger.info(f"Response: {response.status_code}")
+    return response
 
 
 if __name__ == "__main__":

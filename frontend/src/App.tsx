@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -44,12 +43,14 @@ function App(): JSX.Element {
         <Router>
           <div className="App">
             <Navbar />
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/analysis" element={<Analysis />} />
-              <Route path="/backtesting" element={<Backtesting />} />
-              <Route path="/login" element={<Login />} />
-            </Routes>
+            <main style={{ padding: '20px' }}>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/analysis" element={<Analysis />} />
+                <Route path="/backtesting" element={<Backtesting />} />
+                <Route path="/login" element={<Login />} />
+              </Routes>
+            </main>
             <ToastContainer
               position="top-right"
               autoClose={5000}
